@@ -89,8 +89,9 @@ public class User extends BaseEntity implements UserOauthMember {
 
 <img width="393" alt="스크린샷 2024-05-01 오후 11 08 10" src="https://github.com/teamprojectinfrean1/weaver/assets/86146128/b1f88ffa-75fc-4a94-9a99-769aba84e062">
 
-Issue는 프로젝트 내에서 가장 깊은 뎁스를 가지고 있는 도메인입니다. `Project - Task - Set<Issue> - Member` 의 형태로 볼 수 있는데, 이로 인해 조회 쿼리가 발생할 경우<br>
-데이터 수가 많아질수록 조회 시간이 길어질수밖에 없습니다. 이를 사전에 방지하기 현재 두 가지 버전으로 구현하여 테스트를 진행하고있습니다.
+Issue는 프로젝트 내에서 가장 깊은 뎁스를 가지고 있는 도메인입니다. `Project - Task - Set<Issue> - Member` 의 형태로 볼 수 있는데,<br> 
+이로 인해 조회 쿼리가 발생할 경우 데이터 수가 많아질수록 조회 시간이 길어질수밖에 없습니다. <br>
+이를 사전에 방지하기 현재 두 가지 버전으로 구현하여 테스트를 진행하고있습니다.
 
 1. Java8 CompletableFuture 비동기 조회
 2. QueryDsl 사용
