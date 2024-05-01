@@ -89,7 +89,69 @@ public class User extends BaseEntity implements UserOauthMember {
 
 <img width="393" alt="스크린샷 2024-05-01 오후 11 08 10" src="https://github.com/teamprojectinfrean1/weaver/assets/86146128/b1f88ffa-75fc-4a94-9a99-769aba84e062">
 
+Issue는 프로젝트 내에서 가장 깊은 뎁스를 가지고 있는 도메인입니다. `Project - Task - Set<Issue> - Member` 의 형태로 볼 수 있는데, 이로 인해 조회 쿼리가 발생할 경우<br>
+데이터 수가 많아질수록 조회 시간이 길어질수밖에 없습니다. 이를 사전에 방지하기 현재 두 가지 버전으로 구현하여 테스트를 진행하고있습니다.
 
+1. Java8 CompletableFuture 비동기 조회
+2. QueryDsl 사용
+
+비동기 조회의 경우 위에 나열한 모든 뎁스를 거친다는 가정하에 진행되었습니다.
+
+```java
+먼저 Common Pool을 소비 하지않도록 Daemon pool을 생성하는 로직을 작성합니다.
+
+	private Executor createDaemonThreadPool(int poolSize) {
+		return Executors.newFixedThreadPool(poolSize, (Runnable r) -> {
+			Thread t = new Thread(r);
+			t.setDaemon(true);
+			return t;
+		});
+	}
+
+다음으로 특정 프로젝트를 가져온 후 비동기 탐색을 할 수 있게 로직을 작성합니다.
+
+	private Stream<CompletableFuture<List<Issue>>> findIssueStream(final UUID projectId,
+																   String status) {
+		return projectRepository.findById(projectId).stream()
+				.map(project -> CompletableFuture.supplyAsync(project::getTaskList,
+						createDaemonThreadPool(project.getTaskList().size())))
+				.map(future -> future.thenApplyAsync(tasks -> tasks.stream()
+						.flatMap(task -> task.getIssuesAsync(task, createDaemonThreadPool(tasks.size())).stream())
+						.filter(issue -> issue.getStatus().equals(Status.fromName(status)))
+						.collect(Collectors.toList())));
+	}
+
+CompletableFuture가 제공하는 thenApplyAsync() 메서드는 supplyAsync() 메서드를 통해 가져온 결과 값을 이어서 사용할 수 있도록 합니다.
+이 때 전체 taskList의 크기, taskList 안에 존재하는 taks의 크기에 맞춰 daemon pool을 생성해 사용하도록합니다.
+
+비동기 조회는 @EntityGraph와 함께 사용하여 3개의 테이블에서 `left join with fetch join`이 발생되었고, 두 번의 추가 조회가 발생되었습니다.
+
+```
+
+다음은 QueryDsl을 통해 조건에 부합하는 Issue list를 반환하는 과정입니다.
+```java
+    @Override
+    public Optional<List<Issue>> findIssueByProjectId(final UUID projectId, final String status) {
+        BooleanExpression expression = qIssue.task.project.projectId.eq(projectId)
+                .and(qIssue.status.eq(Status.fromName(status)));
+
+        return Optional.ofNullable(jpaQueryFactory.selectFrom(qIssue)
+                .where(expression)
+                .fetch());
+    }
+
+이 방법은 QueryDsl을 통해 만들어진 QIssue 인스턴스를 통해 역순으로 진행되었습니다.
+
+qIssue.task.project.projectId.eq(projectId)
+
+위와 같이 연쇄 체이닝을 사용하지않는다면, 직접적으로 비교할 수 있는 방법이 없기 때문에 현재 총 2번의 쿼리가 발생되는것을 확인할 수 있었습니다.
+(issue 1번, task 1번)
+```
+
+이 과정을 통해 얻을 수 있는 결론은 비동기를 적용하기 적합한 경우는 단순 조회보단 조회를 통한 연산이 필요한 경우라는것 <br>
+그리고 QueryDsl을 사용하더라도 추가 조회 쿼리가 필요하다는것은 해당 도메인을 관리한 테이블이 필요하다는 신호라는것을 얻을 수 있습니다.
+
+추후 리팩토링에 들어가면 Project, Task, Issue, Member 도메인을 관리하는 테이블 구조를 고려할 예정입니다.
 
 # Comment
 
