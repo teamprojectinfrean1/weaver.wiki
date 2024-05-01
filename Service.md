@@ -81,8 +81,16 @@ public class User extends BaseEntity implements UserOauthMember {
 
 # Task
 
+<img width="310" alt="스크린샷 2024-05-01 오후 11 08 30" src="https://github.com/teamprojectinfrean1/weaver/assets/86146128/4b832383-b735-46cc-95e6-77f0583bce1e">
+
+
+
 # Issue
+
+<img width="393" alt="스크린샷 2024-05-01 오후 11 08 10" src="https://github.com/teamprojectinfrean1/weaver/assets/86146128/b1f88ffa-75fc-4a94-9a99-769aba84e062">
 
 
 
 # Comment
+
+<img width="217" alt="스크린샷 2024-05-01 오후 11 09 00" src="https://github.com/teamprojectinfrean1/weaver/assets/86146128/1e82e4c1-2f68-4363-a963-e4ffb2f6e892">
