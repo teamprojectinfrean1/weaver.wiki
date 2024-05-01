@@ -8,7 +8,6 @@
   - Task
   - Issue
   - Comment
-  - ProjectMember
 
 - 진행
   - Notification
