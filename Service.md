@@ -58,6 +58,27 @@ public class User extends BaseEntity implements UserOauthMember {
 
 이는 User, OAuthUser가 UserOauthMember 인터페이스를 구현하여 해결할 수 있었습니다.
 
+## HTTP Interface Client & OAuth 2.0 
+
+프로젝트 진행 중 추가된 소셜 로그인 기능을 구현하기 위한 방법으로 Spring Security를 통한 구현과 HTTP Interface Client를 활용한 구현 두 가지를 고려했습니다. <br>
+그 중 HTTP Interface Client를 선택하게 되었는데 그 이유는 다음과 같습니다.
+
+- Security를 통해 구현할 경우 프레임워크에 종속적이다.
+- 소셜 로그인 과정에서 OAuth 서버와 통신이 잦기 때문에 이벤트 기반으로 동작하는 HTTP Interface Client 특성과 잘맞다.
+- 직접 제어하고 사용하기 때문에 유지 보수에 용이하다.
+
+### 구현 과정
+
+![스크린샷 2024-05-02 오후 9 19 44](https://github.com/teamprojectinfrean1/weaver/assets/86146128/48c3b05c-afc7-4d7c-99a6-d2bb8fea9268)
+
+- AuthCodeRequestUrlProvider는 Auth Code를 발급할 URL을 제공하는 기능을 제공합니다. 이 때 추상화를 통해 다양한 OAuth 서버를 추가할 수 있습니다.
+- 저희 서비스에서 지원하는 소셜 타입을 관리하기 위해 Enum 타입의 OauthServerType를 사용합니다.
+- 사용자 입력에 따라 지정된 URL을 생성해 OAuth 서버로 리다이렉트 할 수 있습니다.
+
+![스크린샷 2024-05-02 오후 9 20 29](https://github.com/teamprojectinfrean1/weaver/assets/86146128/28a50235-1fd8-4fb0-b39c-eb024da98c64)
+
+- `fetch(String code)` 메서드는 위 과정을 통해 발급 받은 Auth Code를 통해 AccessToken을 발급하고, 해당 토큰을 통해 회원 정보를 조회합니다.
+
 
 # Project
 
