@@ -79,6 +79,41 @@ public class User extends BaseEntity implements UserOauthMember {
 
 - `fetch(String code)` 메서드는 위 과정을 통해 발급 받은 Auth Code를 통해 AccessToken을 발급하고, 해당 토큰을 통해 회원 정보를 조회합니다.
 
+```java
+public interface KakaoApiClient {
+
+    @PostExchange(url = "https://kauth.kakao.com/oauth/token", contentType = APPLICATION_FORM_URLENCODED_VALUE)
+    KakaoToken fetchToken(@RequestParam MultiValueMap<String, String> params);
+
+    @GetExchange("https://kapi.kakao.com/v2/user/me")
+    KakaoMemberResponse fetchMember(@RequestHeader(name = AUTHORIZATION) String bearerToken);
+}
+```
+
+마지막으로 HTTP Interface Client를 사용해 OAuth 서버를 정의하고 해당 내용을 Bean에 등록하는 과정을 거칩니다.
+
+```java
+@Configuration
+public class HttpInterfaceConfig {
+
+    @Bean
+    public KakaoApiClient kakaoApiClient() {
+        return createHttpInterface(KakaoApiClient.class);
+    }
+       ...
+       ...
+
+    private <T> T createHttpInterface(Class<T> clazz) {
+        WebClient webClient = WebClient.create();
+        HttpServiceProxyFactory build = HttpServiceProxyFactory.builderFor(WebClientAdapter.create(webClient))
+                .build();
+
+        return build.createClient(clazz);
+    }
+}
+
+```
+
 
 # Project
 
